@@ -1,11 +1,14 @@
 // ==UserScript==
 // @name         Save page in reader mode
 // @namespace    https://github.com/gildas-lormeau/SingleFile/
-// @version      1.1
+// @version      1.2
 // @description  Clean article snapshots for SingleFile and Zotero; Alt+Shift+R opens reader mode.
 // @author       Gildas Lormeau (original); local modifications
 // @match        *://*/*
 // @noframes
+// @homepageURL  https://github.com/agadon/userscript-reader-view
+// @updateURL    https://raw.githubusercontent.com/agadon/userscript-reader-view/main/reader-view.user.js
+// @downloadURL  https://raw.githubusercontent.com/agadon/userscript-reader-view/main/reader-view.user.js
 // @grant        none
 // ==/UserScript==
 
@@ -131,18 +134,55 @@
         }
     }
 
-    addEventListener("single-file-on-before-capture-request", renderArticle);
+    // Diagnostics are opt-in per tab: sessionStorage.setItem("reader-view-debug", "1").
+    function debug(message, details) {
+        try {
+            if (sessionStorage.getItem("reader-view-debug") !== "1") return;
+        } catch { return; }
+        console.info("[Reader View]", message, details ?? "");
+    }
+
+    function previewArticle(trigger) {
+        debug("Preview requested", trigger);
+        const success = renderArticle();
+        debug("Preview result", success);
+        if (success) window.scrollTo(0, 0);
+        return success;
+    }
+
+    addEventListener("single-file-on-before-capture-request", () => {
+        debug("SingleFile capture requested");
+        debug("SingleFile render result", renderArticle());
+    });
+
+    // Manual diagnostic entry point, independent of keyboard shortcuts.
+    addEventListener("reader-view-preview", () => previewArticle("manual event"));
 
     // Alt+Shift+R: preview in the current tab. Reload to restore the page.
     addEventListener("keydown", event => {
+        const isR = event.code === "KeyR" || event.key?.toLowerCase() === "r";
+        if (!isR && !(event.altKey && event.shiftKey)) return;
+        debug("Key event", {
+            key: event.key, code: event.code, alt: event.altKey,
+            shift: event.shiftKey, ctrl: event.ctrlKey, meta: event.metaKey,
+            repeat: event.repeat, composing: event.isComposing,
+            defaultPrevented: event.defaultPrevented, trusted: event.isTrusted
+        });
+
         if (!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey ||
-            event.code !== "KeyR" || event.repeat || event.isComposing) return;
+            !isR || event.repeat || event.isComposing) {
+            debug("Ignored: modifier/key/repeat/composition check");
+            return;
+        }
 
         const target = event.composedPath()[0];
-        if (target?.isContentEditable || target?.closest?.("input, textarea, select, [role=\"textbox\"]")) return;
+        if (target?.isContentEditable || target?.closest?.("input, textarea, select, [role=\"textbox\"]")) {
+            debug("Ignored: editable target", target?.tagName);
+            return;
+        }
 
         event.preventDefault();
-        if (renderArticle()) window.scrollTo(0, 0);
+        previewArticle("Alt+Shift+R");
     }, true);
 
     const styleContent = `
@@ -3486,6 +3526,7 @@ th {
 
 
 
+    debug("Initialized v1.2", location.origin);
     dispatchEvent(new CustomEvent("single-file-user-script-init"));
 
 })();
