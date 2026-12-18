@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Save page in reader mode
 // @namespace    https://github.com/gildas-lormeau/SingleFile/
-// @version      1.2
-// @description  Clean article snapshots for SingleFile and Zotero; Alt+Shift+R opens reader mode.
+// @version      1.3
+// @description  Clean article snapshots for SingleFile and Zotero; Alt+Shift+P opens reader mode.
 // @author       Gildas Lormeau (original); local modifications
 // @match        *://*/*
 // @noframes
@@ -158,10 +158,10 @@
     // Manual diagnostic entry point, independent of keyboard shortcuts.
     addEventListener("reader-view-preview", () => previewArticle("manual event"));
 
-    // Alt+Shift+R: preview in the current tab. Reload to restore the page.
+    // Alt+Shift+P: preview in the current tab. Reload to restore the page.
     addEventListener("keydown", event => {
-        const isR = event.code === "KeyR" || event.key?.toLowerCase() === "r";
-        if (!isR && !(event.altKey && event.shiftKey)) return;
+        const isP = event.code === "KeyP" || event.key?.toLowerCase() === "p";
+        if (!isP && !(event.altKey && event.shiftKey)) return;
         debug("Key event", {
             key: event.key, code: event.code, alt: event.altKey,
             shift: event.shiftKey, ctrl: event.ctrlKey, meta: event.metaKey,
@@ -170,7 +170,7 @@
         });
 
         if (!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey ||
-            !isR || event.repeat || event.isComposing) {
+            !isP || event.repeat || event.isComposing) {
             debug("Ignored: modifier/key/repeat/composition check");
             return;
         }
@@ -182,7 +182,7 @@
         }
 
         event.preventDefault();
-        previewArticle("Alt+Shift+R");
+        previewArticle("Alt+Shift+P");
     }, true);
 
     const styleContent = `
@@ -3526,7 +3526,7 @@ th {
 
 
 
-    debug("Initialized v1.2", location.origin);
+    debug("Initialized v1.3", location.origin);
     dispatchEvent(new CustomEvent("single-file-user-script-init"));
 
 })();
